@@ -1,0 +1,15 @@
+# CLion build dirs (Debug, Release, TSAN, ...)
+cmake-build-*/
+build/
+
+# CLion / JetBrains IDE settings
+.idea/
+
+# Compiled output
+*.o
+*.a
+*.so
+*.out
+
+# OS junk
+.DS_Store
