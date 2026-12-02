@@ -153,7 +153,7 @@ private:
     std::deque<std::function<void()>> tasks_;   // we use deque as queue is really just a subset of the functionality of deque
 
     // workers depend on all above.
-    // declared LAST -> Destroye FIRST -> Joins safely.
+    // declared LAST -> Destroyed FIRST -> Joins safely.
     std::vector<std::jthread> workers_;
 };
 
