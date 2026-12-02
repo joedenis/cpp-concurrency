@@ -15,30 +15,11 @@ Exercises in modern C++ (C++23) concurrency, organised by chapter, following *C+
 | `threadsafe_queue` | `ch4/threadsafe_queue.cpp` | A blocking queue built on a condition variable |
 | `threadpool` | `threadpool.cpp` | A simple fixed-size thread pool |
 
-## Requirements
+## Build
 
-- CMake 3.28 or newer
-- A compiler with C++23 support (it needs `<print>`), e.g. GCC 14+ or Clang 18+
+Needs CMake 3.28+ and a C++23 compiler (GCC 14+ / Clang 18+).
 
-## Building
+    cmake -S . -B build && cmake --build build
+    ./build/threadpool
 
-```bash
-cmake -S . -B build
-cmake --build build
-```
-
-Run any exercise from the `build` directory, for example:
-
-```bash
-./build/threadpool
-```
-
-### ThreadSanitizer
-
-To build with ThreadSanitizer, which detects data races (try it on the `race` target):
-
-```bash
-cmake -S . -B build-tsan -DTSAN=ON
-cmake --build build-tsan
-./build-tsan/race
-```
+Add `-DTSAN=ON` to build with ThreadSanitizer, e.g. to catch the race in `./build/race`.
