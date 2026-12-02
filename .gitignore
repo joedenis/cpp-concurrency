@@ -1,6 +1,6 @@
 # CLion build dirs (Debug, Release, TSAN, ...)
 cmake-build-*/
-build/
+build*/
 
 # CLion / JetBrains IDE settings
 .idea/
