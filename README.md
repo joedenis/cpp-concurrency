@@ -13,7 +13,7 @@ Exercises in modern C++ (C++23) concurrency, organised by chapter, following *C+
 | `deadlock` | `ch3/deadlock.cpp` | Causing a deadlock with two account transfers, then fixing it |
 | `hierarchical_mutex` | `ch3/hierarchical_mutex.cpp` | Checking lock order at runtime, so a wrong order fails straight away instead of deadlocking later |
 | `threadsafe_queue` | `ch4/threadsafe_queue.cpp` | A blocking queue built on a condition variable |
-| `threadpool` | `threadpool.cpp` | A simple thread pool built on the thread-safe queue |
+| `threadpool` | `threadpool.cpp` | A simple fixed-size thread pool |
 
 ## Requirements
 
