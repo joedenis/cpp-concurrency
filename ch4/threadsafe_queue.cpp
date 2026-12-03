@@ -18,7 +18,7 @@ private:
 
 
 public:
-    threadsafe_queue() {}
+    threadsafe_queue() = default;
     explicit threadsafe_queue(std::queue<T> q) : _queue(std::move(q)) {}
 
     // destructor:  i think we just take the regular destructor.
@@ -114,7 +114,6 @@ int main() {
             }
         });
 
-
         consumers.emplace_back([&q_threadsafe, &count, &sum]() {
             // std::optional<int> test = q_threadsafe.wait_and_pop();
 
@@ -130,12 +129,12 @@ int main() {
     }
 
 
-
     producers.clear();
-    q_threadsafe.close();
+    q_threadsafe.close(); // remaining items popped nullopt;
     consumers.clear();
 
-
+    assert(count == no_producers * items_per_producer);
+    assert(sum  == no_producers * static_cast<long long>(items_per_producer) * (items_per_producer - 1) / 2);
 
 
 }
