@@ -4,7 +4,7 @@
 #include <optional>
 #include <thread>
 #include <vector>
-#include<atomic>
+#include <atomic>
 #include <cassert>
 
 template <typename T>
@@ -63,7 +63,7 @@ public:
     }
 
     void close() {
-        // sets a closed_ flag under the lock and wakes all waiters
+        // sets a closed_ flag under the lock and wakes all sleeping threads
         {
             std::scoped_lock<std::mutex> lock(_mutex);
             closed_ = true;
@@ -76,7 +76,6 @@ public:
         std::scoped_lock<std::mutex> lock(_mutex);
         return _queue.empty();
     }
-
 
 };
 
