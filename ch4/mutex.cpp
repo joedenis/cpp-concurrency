@@ -1,7 +1,7 @@
 /* implementing a non-reentrant spinlock built on atomic_flag, acquire/release, and a test
  *
  * non-reentrant -> if the same thread calls lock twice it spins forever in a deadlock.
- *                      there's only one std::atomic_flag here.  reetrnat you can lock twice then have to unlock twice
+ *                      there's only one std::atomic_flag here.  reentrant you can lock twice then have to unlock twice
  *
 */
 
