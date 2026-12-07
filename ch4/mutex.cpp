@@ -34,7 +34,7 @@ public:
              *
              * 2.   std::this_thread::yield()  tells the OS scheduler, put me in queue i'm ready to run. good if there's more threads than cores
              *      are we CPU bound or I/O bound .  I/O bound there'll always be a thread for the OS to schedule in front of us
-             * 3.   flag_.wait(true)  futex tells the os scheduler to put me to sleep until notify_one() wakes me up. so 100% CPU freed
+             * 3.   _flag.wait(true)  futex tells the os scheduler to put me to sleep until notify_one() wakes me up. so 100% CPU freed
              *
              *      sometimes we do a mix of 1. and 3.  because the wait() has an upfront setup cost.
 

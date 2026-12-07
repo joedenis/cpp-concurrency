@@ -1,27 +1,32 @@
-//
-// Created by joe on 25/11/2026.
-//
-
-
 /*
- * overheads ... everytime we create a thread we allocate memory 1-2MB for threads on heap,  and fill in thread id, registers in the thread control block
+ * Thread pool
  *
- * Shared data... our thread would launch as copy on write the thread would end up blocking before it can be rescheduled.
- *this process could take many seconds
+ * Why: creating a thread is expensive. Each one needs
+ *   - a stack allocated (and its pages faulted in the first time they're touched)
+ *   - a kernel thread structure set up: thread id, saved registers, scheduling info
+ *   - a trip through the scheduler before it actually runs
+ * That's microseconds per thread, often more than the task itself takes.
+ * A pool pays this once, up front: the threads are created at start-up,
+ * their stacks are already warmed up, and they're reused for every task.
+ * Tasks are type-erased as std::function<void()>, so the pool doesn't care what they do.
  *
+ * Design points:
+ *   1. Waiting for work: workers sleep on a condition variable. wait() can wake up
+ *      spuriously, so it takes a predicate (stop_ || !tasks_.empty()) and re-checks it.
+ *   2. Thread safety: a task is moved out of the queue while holding the lock,
+ *      then run after the lock is released, so one long task doesn't block the others.
+ *   3. Thread count: CPU-bound work wants about one thread per core
+ *      (more just adds contention); I/O-bound work can use more, since threads spend
+ *      time blocked. Default here: hardware_concurrency() - 1.
+ *   4. Shutdown: the destructor sets stop_, wakes every worker, and they drain the
+ *      remaining tasks before exiting. The jthreads join automatically.
+ *   5. Exceptions: a task that throws is caught and logged, so the worker survives.
  *
- *A threadpool does this before you need them. fully warmed up stack fully usable pages.  task agnostic.
- *thats the motivation and use case for threadpool
- *1) ask if you need to condition variable .  must deal with  spurious wake ups
- *thread safety. accessing moving tasks out of the q
- *sane default for number threads you launch up front.
+ * Not covered: a lock-free queue. It would cut contention on the queue mutex,
+ * but it is much harder to get right.
  *
- *
- *
- * you could write a lockless queue but not in an interview where you have to write a threadpool
- *
- *
- * example usage shows how the logger is important
+ * The example in main() shows why the Logger exists: without it, output from
+ * different tasks interleaves mid-line.
  */
 
 #include <condition_variable>
@@ -36,22 +41,21 @@
 
 
 class Logger {
-    /*
-     *          a1              a2      a3
-     *logger << "text" <<  variable << ... << ...
-     *
-     *logger << "text" <<  variable << ... << ...
-     *              b1      b2          b3
-     *
-     * if logger is cout,  cout is threadsafe from c++11 one call << is fine.
-     * but three like above and an output call of <<
-     * thats 3 calls to the logger or cout.
-     * order of execution is a1, b1, a2, a3, b2, b3
-     * give you unexpected results in your output
-     *
-     * have to mention to the interview that cout would be a problem so tell them how you would handle it.
-     * we use the proxy design pattern,  as long as its alive it can monopolise the mutex.
-     */
+   /*
+   * Problem: cout/cerr are thread-safe per call, but a line like
+   *     cerr << "Task " << i << " on thread " << id;
+   * is several separate calls. Two threads can interleave them: a1, b1, a2, b2, ...
+   *
+   * Fix (proxy pattern): log() locks the mutex and returns a LogProxy that owns the lock.
+   *   - each << on the proxy writes to the stream and returns the same proxy,
+   *     so the whole chain runs while holding the lock
+   *   - the proxy is a temporary, so it is destroyed at the end of the statement (the ;)
+   *     and its unique_lock unlocks the mutex then
+   * Result: one statement = one uninterrupted line of output.
+   *
+   * Don't store the proxy (auto p = logger.log();): it holds the lock until p dies.
+   */
+
 
 
     struct LogProxy {
@@ -87,7 +91,7 @@ struct GlobalVars {
 
 class ThreadPool {
 public:
-    explicit ThreadPool(size_t n_threads = 0) : stop_(false  /* we have upcoming tasks */) {
+    explicit ThreadPool(size_t n_threads = 0) : stop_(false) {
         if (n_threads == 0) {
             const unsigned int hw = std::thread::hardware_concurrency();
             // what type of tasks? CPU bound (cpu tasks)  dont create more threads than CPUs otherwise you create contention.  disk, network bound go above the number of cpus
@@ -105,9 +109,9 @@ public:
     ~ThreadPool() {
         {
             std::unique_lock<std::mutex> lock(queue_mutex_);
-            stop_ = true; // mutex to protect shared resource.  could use atomic<bool>
+            stop_ = true; //  could use atomic<bool>
         }
-        queue_cv_.notify_all(); // wake up all the threads tasks are all done,  computational results have been stored
+        queue_cv_.notify_all(); // wake up all the threads
     }
 
     // std::packaged_tasks would be another fancy way of doing this.
@@ -176,6 +180,5 @@ int main() {
 
     // destructor called here automatically drains queue and joins threads
     return 0;
-
 
 }
