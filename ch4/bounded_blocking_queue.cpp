@@ -25,8 +25,8 @@ private:
     std::condition_variable not_empty_cv;  // consumer waits
 
     std::size_t head_ = 0, tail_ = 0, count_= 0;
-    std::vector<T> buffer_ ;        // alternative is to use an std::optional<T> because what if T has no default constructor compile error
-                                    // or T is expensive to build
+    std::vector<T> buffer_ ;        // alternative is to use an std::optional<T> because what if T has no default constructor, compile error
+                                    // or T is expensive to build.
     bool closed_ = false;
 
 
@@ -162,16 +162,7 @@ public:
 int main() {
 /*
  * test: a fast producer and a
- * slow consumer (sleep 1 µs per item), capacity 1,024. Print the high-water mark of count and confirm it never goes over capacity.
- *
- * producer to push 0 , 999999 then call close
- *
- * conumer loon on wait_and_pop() until it gets the nulopt, sleep 1 micro second per item
- * record the largest size it sees.
- * assert count i 1000000 and the sum,  and the highwaterMark.
- *
- *
- *
+ * slow consumer
  */
     constexpr int N = 100'000;
 
