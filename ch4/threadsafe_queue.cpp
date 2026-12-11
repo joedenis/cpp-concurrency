@@ -11,15 +11,15 @@ template <typename T>
 class threadsafe_queue
 {
 private:
-    mutable std::mutex _mutex;
-    std::condition_variable _cv;
-    std::queue<T> _queue;
+    mutable std::mutex mutex_;
+    std::condition_variable cv_;
+    std::queue<T> queue_;
     bool closed_ = false;
 
 
 public:
     threadsafe_queue() = default;
-    explicit threadsafe_queue(std::queue<T> q) : _queue(std::move(q)) {}
+    explicit threadsafe_queue(std::queue<T> q) : queue_(std::move(q)) {}
 
     // destructor:  i think we just take the regular destructor.
     ~threadsafe_queue() = default;
@@ -33,31 +33,31 @@ public:
 
     void push(T value) {
         {
-            std::scoped_lock<std::mutex> lock(_mutex);
-            _queue.push(std::move(value));
+            std::scoped_lock<std::mutex> lock(mutex_);
+            queue_.push(std::move(value));
         }
-        _cv.notify_one();
+        cv_.notify_one();
     }
 
     std::optional<T> try_pop() {
-        std::scoped_lock<std::mutex> lock(_mutex);
-        if (_queue.empty()) {
+        std::scoped_lock<std::mutex> lock(mutex_);
+        if (queue_.empty()) {
             return std::nullopt;
         }
-        std::optional<T> value = std::move(_queue.front());  // move as the q could hold unique_ptr, also move is cheap
-        _queue.pop(); // pop the top off the queue.
+        std::optional<T> value = std::move(queue_.front());  // move as the q could hold unique_ptr, also move is cheap
+        queue_.pop(); // pop the top off the queue.
 
         return value;
     }
 
     std::optional<T> wait_and_pop() {
-        std::unique_lock<std::mutex> lock(_mutex);
-        _cv.wait(lock, [this]() { return closed_ || !_queue.empty(); });
-        if (_queue.empty()) {
+        std::unique_lock<std::mutex> lock(mutex_);
+        cv_.wait(lock, [this]() { return closed_ || !queue_.empty(); });
+        if (queue_.empty()) {
             return std::nullopt;
         }
-        std::optional<T> value = std::move(_queue.front());  // move as the q could hold unique_ptr, also move is cheap
-        _queue.pop(); // pop the top off the queue.
+        std::optional<T> value = std::move(queue_.front());  // move as the q could hold unique_ptr, also move is cheap
+        queue_.pop(); // pop the top off the queue.
 
         return value;
     }
@@ -65,16 +65,16 @@ public:
     void close() {
         // sets a closed_ flag under the lock and wakes all sleeping threads
         {
-            std::scoped_lock<std::mutex> lock(_mutex);
+            std::scoped_lock<std::mutex> lock(mutex_);
             closed_ = true;
         }
-        _cv.notify_all();
+        cv_.notify_all();
     }
 
     bool empty() const {
 
-        std::scoped_lock<std::mutex> lock(_mutex);
-        return _queue.empty();
+        std::scoped_lock<std::mutex> lock(mutex_);
+        return queue_.empty();
     }
 
 };
