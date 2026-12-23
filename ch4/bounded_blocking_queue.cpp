@@ -1,6 +1,5 @@
 /*
- *
- *
+ * Bounded Blocking Queue using two condition variables
  *
  */
 
@@ -79,8 +78,6 @@ public:
         return true;
     }
 
-
-
     std::optional<T> try_pop() {
         std::optional<T> value;
 
@@ -133,7 +130,6 @@ public:
 
         not_empty_cv.notify_one();
         return true;
-
     }
 
     void close() {
@@ -147,7 +143,6 @@ public:
     }
 
     bool empty() const {
-
         std::scoped_lock<std::mutex> lock(mutex_);
         return count_ == 0;
     }
@@ -198,6 +193,4 @@ int main() {
     assert(highest_count <= 1024);
     assert(items_popped == N);
     assert(sum_items == static_cast<long long>(N) * (N - 1) / 2);
-
-
 }
