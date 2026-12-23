@@ -28,4 +28,28 @@ int main() {
           << "async:  " << async_ms  << " ms, total " << async_total  << '\n'
           << "speed-up: " << serial_ms / async_ms << "x\n";
 
+
+    std::cout << "testing what happens with negative volatility is there an error?" << '\n';
+
+    auto new_book = book;
+    new_book[0].vol = -0.2;
+
+    double total_new = 0;
+    int failed = 0;
+    std::vector<std::future<double>> futures_new;
+    for (const auto& o : new_book) //launch the futures
+            futures_new.push_back(std::async(std::launch::async, price_option, std::cref(o), 1'000'000));
+    for ( auto& f : futures_new) {
+        try {
+             total_new += f.get();  //
+        } catch (const std::invalid_argument& e) {
+                    std::cerr << "pricing failed: " << e.what() << '\n';
+                    ++failed;
+        }
+
+    }
+
+    std::cout << "priced "  << futures_new.size() - failed << " of " << futures_new.size()
+    << " total " << total_new <<'\n';
+
 }
